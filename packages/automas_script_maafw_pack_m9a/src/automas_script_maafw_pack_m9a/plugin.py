@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 from app.plugins import ScriptAdapterDefinition, ScriptAdapterPlugin
 from automas_script_maafw.adapter import MaaFWAdapterHooks
 
-from .migration import migrate_legacy_m9a_config
 from .schema import M9A_SCRIPT_GROUPS, M9A_USER_GROUPS
 from .service import M9APackService
 
@@ -29,13 +28,7 @@ schema = {
     },
 }
 
-SCRIPT_TYPE_BINDINGS = [
-    {
-        "type_key": "M9A",
-        "display_name": "M9A",
-        "script_config_class_name": "M9AConfig",
-    }
-]
+SCRIPT_ADAPTER_TYPE_KEYS = ("M9A",)
 
 
 class Plugin(ScriptAdapterPlugin):
@@ -68,8 +61,6 @@ class Plugin(ScriptAdapterPlugin):
                 icon="M9A",
                 icon_path="automas_script_maafw_pack_m9a:assets/m9a.png",
                 editor_kind="plugin:automas_script_maafw_pack_m9a",
-                legacy_config_class_name="M9AConfig",
-                legacy_user_config_class_name="M9AUserConfig",
                 is_builtin=False,
                 metadata={
                     "framework": "maafw",
@@ -77,7 +68,6 @@ class Plugin(ScriptAdapterPlugin):
                     "project_pack": "m9a",
                     "m9a_standalone": True,
                     "theme_color": "cyan",
-                    "legacy_config_migrator": migrate_legacy_m9a_config,
                     "script_edit_hint": {
                         "text": "遇到配置问题时，可以查看",
                         "link_text": "M9A 配置指南",
