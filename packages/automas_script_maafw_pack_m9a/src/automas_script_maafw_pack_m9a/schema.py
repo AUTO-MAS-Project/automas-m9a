@@ -7,6 +7,13 @@ from typing import Any
 
 from app.plugins.fields import PluginFieldGroup
 from automas_script_maafw.schema import SCRIPT_GROUPS, USER_GROUPS, build_source_config
+from pydantic import BaseModel, ConfigDict
+
+
+class Config(BaseModel):
+    """Host-level plugin instance configuration."""
+
+    model_config = ConfigDict(extra="allow")
 
 
 schema = {
