@@ -9,6 +9,7 @@
 
 ```powershell
 uv sync --all-packages --group dev
+uv run pytest
 uv run python scripts/build_all.py
 ```
 
