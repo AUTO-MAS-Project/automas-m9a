@@ -4,29 +4,34 @@ from datetime import datetime
 from typing import Any
 
 from .models import (
-    M9AMigrationDraft,
     M9ANotificationContent,
     M9APackDefinition,
     M9APeriodRule,
 )
-
+from .resource_upgrade import (
+    describe_m9a_resource,
+    plan_m9a_resource_upgrade,
+)
 
 PERIOD_RULES = [
     M9APeriodRule(task="Psychube", period="daily"),
-    M9APeriodRule(task="SleepDream", period="monthly"),
+    M9APeriodRule(task="Limbo", period="monthly"),
+    M9APeriodRule(task="Lucidscape", period="monthly"),
 ]
 
 DEFAULT_TASK_QUEUE = [
     "StartUp",
     "Psychube",
-    "SleepDream",
-    "Award",
-    "CloseDown",
+    "Limbo",
+    "Lucidscape",
+    "Awards",
+    "Close1999",
 ]
 
 RESERVED_TASK_SEMANTICS = {
     "Psychube": {"period": "daily", "label": "每日心相"},
-    "SleepDream": {"period": "monthly", "label": "深眠浅梦"},
+    "Limbo": {"period": "monthly", "label": "自动深眠"},
+    "Lucidscape": {"period": "monthly", "label": "自动醒梦"},
 }
 
 
@@ -40,9 +45,13 @@ class M9APackService:
             project_repo="MAA1999/M9A",
             interface_path="interface.json",
             supported_controllers=["adb", "win32"],
-            default_controller="adb",
-            default_resource="resource",
-            default_preset="日常任务",
+            # Controller, resource and preset names are supplied by the live
+            # ProjectInterface. M9A release values are case-sensitive and may
+            # differ between resource versions, so fallback metadata must not
+            # invent selections that the imported interface does not expose.
+            default_controller=None,
+            default_resource=None,
+            default_preset=None,
             default_task_queue=DEFAULT_TASK_QUEUE,
             period_rules=PERIOD_RULES,
             reserved_task_semantics=RESERVED_TASK_SEMANTICS,
@@ -52,9 +61,29 @@ class M9APackService:
             capabilities=[
                 "period_rules",
                 "notification_translation",
-                "create_only_migration",
+                "resource_profile_v1",
+                "resource_upgrade_plan_v1",
             ],
         )
+
+    def describe_resource(self, source_path: str) -> dict[str, Any]:
+        """Return a JSON-only M9A resource profile for project-store import."""
+
+        return describe_m9a_resource(source_path)
+
+    def plan_resource_upgrade(
+        self,
+        old_interface: Any,
+        new_interface: Any,
+        config: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Plan an in-plugin resource-version upgrade without mutating config.
+
+        This contract is separate from non-plugin-to-plugin migration.  The
+        latter remains the responsibility of an external migration tool.
+        """
+
+        return plan_m9a_resource_upgrade(old_interface, new_interface, config)
 
     def translate_notification(
         self,
@@ -93,49 +122,6 @@ class M9APackService:
             lines.append("失败原因: MaaFW runner 未返回成功状态")
         return M9ANotificationContent(title=title, text="\n".join(lines))
 
-    def create_migration_draft(
-        self,
-        old_script_config: dict[str, Any] | None,
-        old_user_configs: list[dict[str, Any]] | None = None,
-        *,
-        script_name: str = "M9A",
-    ) -> M9AMigrationDraft:
-        warnings = [
-            "迁移入口只创建新插件配置草稿，不覆盖旧 M9A 配置。",
-            "项目来源、controller、resource、preset、任务队列和模板必须通过通用 MaaFW 流程现拉。",
-        ]
-        script_payload = {
-            "type": "PluginScriptConfig",
-            "Meta": {"PluginTypeKey": "M9A"},
-            "Info": {"Name": script_name},
-            "PluginData": {
-                "Config": {
-                    "pack": "m9a",
-                    "legacy": _filter_legacy_script_fields(old_script_config or {}),
-                }
-            },
-        }
-
-        users: list[dict[str, Any]] = []
-        for index, old_user in enumerate(old_user_configs or [], start=1):
-            user_name = _extract_user_name(old_user) or f"M9A 用户 {index}"
-            users.append(
-                {
-                    "type": "PluginUserConfig",
-                    "Meta": {"PluginTypeKey": "M9A"},
-                    "Info": {"Name": user_name},
-                    "PluginData": {
-                        "Config": {
-                            "pack": "m9a",
-                            "legacy": _filter_legacy_user_fields(old_user),
-                        }
-                    },
-                }
-            )
-
-        return M9AMigrationDraft(script=script_payload, users=users, warnings=warnings)
-
-
 def _to_mapping(value: Any) -> dict[str, Any]:
     if isinstance(value, dict):
         return value
@@ -149,37 +135,3 @@ def _to_mapping(value: Any) -> dict[str, Any]:
             if not key.startswith("_")
         }
     return {}
-
-
-def _filter_legacy_script_fields(value: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "path": _nested_get(value, "Info", "Path"),
-        "autoUpdate": _nested_get(value, "Run", "IfAutoUpdateAfterQueue"),
-        "weeklyTasks": _nested_get(value, "Run", "WeeklyOnceTasks"),
-        "monthlyTasks": _nested_get(value, "Run", "MonthlyOnceTasks"),
-    }
-
-
-def _filter_legacy_user_fields(value: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "name": _extract_user_name(value),
-        "taskQueue": _nested_get(value, "Task", "Queue"),
-        "notifyEnabled": _nested_get(value, "Notify", "Enabled"),
-    }
-
-
-def _nested_get(value: dict[str, Any], section: str, key: str) -> Any:
-    section_value = value.get(section)
-    if isinstance(section_value, dict):
-        return section_value.get(key)
-    return None
-
-
-def _extract_user_name(value: dict[str, Any]) -> str:
-    info = value.get("Info")
-    if isinstance(info, dict):
-        name = info.get("Name")
-        if isinstance(name, str) and name.strip():
-            return name.strip()
-    name = value.get("name")
-    return name.strip() if isinstance(name, str) else ""
