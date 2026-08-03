@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "automas-script-maafw-pack-m9a"
-version = "0.1.4"
+version = "0.1.5"
 description = "M9A project pack declarations for the AUTO-MAS MaaFW plugin"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 dependencies = [
     "automas-maafw-interface>=0.2.0",
-    "automas-script-maafw>=0.1.9",
+    "automas-script-maafw>=0.1.11",
     "pydantic>=2",
 ]
 

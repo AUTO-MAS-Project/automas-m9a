@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.5
+
+- M9A pack 提升到 0.1.5，并要求 `automas-script-maafw>=0.1.11`，对齐
+  MaaFW 多 ABI Runtime Pool 的项目运行路由。
+- 聚合包提升到 0.1.5，更新 Agent Env、Project Update、Runtime Pool、Runner
+  与 Script 的最低版本，并显式加入 Project Store 和 Managed 脚本包；安装
+  `automas-m9a` 即可获得完整的普通/托管 M9A 资源管理与运行依赖。
+
 ## 0.1.4
 
 - 新增稳定、仅含 JSON 值的 M9A resource profile 与 resource upgrade plan
@@ -46,5 +54,5 @@
 
 ## Current package versions
 
-- `automas-script-maafw-pack-m9a`: 0.1.4
-- `automas-m9a`: 0.1.4
+- `automas-script-maafw-pack-m9a`: 0.1.5
+- `automas-m9a`: 0.1.5

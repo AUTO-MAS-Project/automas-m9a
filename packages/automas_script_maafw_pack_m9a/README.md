@@ -6,6 +6,10 @@ The package provides `maafw.pack.m9a.v1`. Project sources, controllers,
 resources, presets, task names and templates are loaded through the generic
 MaaFW project/interface flow.
 
+Version 0.1.5 requires `automas-script-maafw>=0.1.11`, so M9A projects are
+routed through the shared multi-ABI MaaFW runtime contract instead of being
+resolved against an older host-only Python selector.
+
 The service also exposes M9A compatibility fallback metadata for the current
 `Psychube`, `Limbo` and `Lucidscape` entries. Runtime task selection continues
 to use names resolved from the live `interface.json`.
