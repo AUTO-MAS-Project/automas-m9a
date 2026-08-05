@@ -60,11 +60,19 @@ class Plugin(ScriptAdapterPlugin):
                 supported_modes=("AutoProxy",),
                 icon="M9A",
                 icon_path="automas_script_maafw_pack_m9a:assets/m9a.png",
-                editor_kind="plugin:automas_script_maafw_pack_m9a",
+                editor_kind="plugin:automas_script_maafw",
                 is_builtin=False,
                 metadata={
                     "framework": "maafw",
                     "source": "automas_script_maafw_pack_m9a",
+                    "creatable": True,
+                    "create_group": "specialized",
+                    "client": {
+                        "create": {
+                            "description": "重返未来：1999 自动化脚本",
+                            "keywords": ["m9a", "1999", "重返未来"],
+                        },
+                    },
                     "project_pack": "m9a",
                     "m9a_standalone": True,
                     "theme_color": "cyan",

@@ -6,9 +6,13 @@ The package provides `maafw.pack.m9a.v1`. Project sources, controllers,
 resources, presets, task names and templates are loaded through the generic
 MaaFW project/interface flow.
 
-Version 0.1.5 requires `automas-script-maafw>=0.1.11`, so M9A projects are
+Version 0.1.6 requires `automas-script-maafw>=0.1.11`, so M9A projects are
 routed through the shared multi-ABI MaaFW runtime contract instead of being
 resolved against an older host-only Python selector.
+
+The plugin registers `M9A` as a standalone creatable specialized type. It uses
+the shared `plugin:automas_script_maafw` editor, declares its own creation-card
+description/search keywords, and serves `assets/m9a.png` through `icon_path`.
 
 The service also exposes M9A compatibility fallback metadata for the current
 `Psychube`, `Limbo` and `Lucidscape` entries. Runtime task selection continues

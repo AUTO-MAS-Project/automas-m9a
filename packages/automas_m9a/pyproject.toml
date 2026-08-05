@@ -4,13 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "automas-m9a"
-version = "0.1.5"
-description = "M9A 专项插件组合包 — 一键安装 M9A 全部运行所需插件"
+version = "0.1.6"
+description = "M9A 专项插件组合包 — 一键安装 M9A MaaFW 普通运行插件"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 dependencies = [
     "automas-maafw-interface>=0.2.0",
-    "automas-maafw-project-store>=0.2.2",
     "automas-maafw-project-update>=0.2.2",
     "automas-maafw-agent-env>=0.1.4",
     "automas-maafw-runner>=0.4.0",
@@ -18,8 +17,13 @@ dependencies = [
     "automas-maafw-controller-adb>=0.1.1",
     "automas-maafw-controller-win32>=0.1.2",
     "automas-script-maafw>=0.1.11",
+    "automas-script-maafw-pack-m9a>=0.1.6",
+]
+
+[project.optional-dependencies]
+managed = [
+    "automas-maafw-project-store>=0.2.2",
     "automas-script-maafw-managed>=0.3.0",
-    "automas-script-maafw-pack-m9a>=0.1.5",
 ]
 
 [tool.setuptools]

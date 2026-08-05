@@ -19,8 +19,8 @@ def test_release_versions_and_dev2_dependency_floors_are_in_sync() -> None:
     pack = _toml(PACK_PROJECT)
     meta = _toml(META_PROJECT)
 
-    assert pack["project"]["version"] == "0.1.5"
-    assert meta["project"]["version"] == "0.1.5"
+    assert pack["project"]["version"] == "0.1.6"
+    assert meta["project"]["version"] == "0.1.6"
     assert set(pack["project"]["dependencies"]) >= {
         "automas-maafw-interface>=0.2.0",
         "automas-script-maafw>=0.1.11",
@@ -28,7 +28,6 @@ def test_release_versions_and_dev2_dependency_floors_are_in_sync() -> None:
     }
     assert set(meta["project"]["dependencies"]) >= {
         "automas-maafw-interface>=0.2.0",
-        "automas-maafw-project-store>=0.2.2",
         "automas-maafw-project-update>=0.2.2",
         "automas-maafw-agent-env>=0.1.4",
         "automas-maafw-runner>=0.4.0",
@@ -36,9 +35,14 @@ def test_release_versions_and_dev2_dependency_floors_are_in_sync() -> None:
         "automas-maafw-controller-adb>=0.1.1",
         "automas-maafw-controller-win32>=0.1.2",
         "automas-script-maafw>=0.1.11",
-        "automas-script-maafw-managed>=0.3.0",
-        "automas-script-maafw-pack-m9a>=0.1.5",
+        "automas-script-maafw-pack-m9a>=0.1.6",
     }
+    assert set(meta["project"]["optional-dependencies"]["managed"]) == {
+        "automas-maafw-project-store>=0.2.2",
+        "automas-script-maafw-managed>=0.3.0",
+    }
+    assert "automas-maafw-project-store>=0.2.2" not in meta["project"]["dependencies"]
+    assert "automas-script-maafw-managed>=0.3.0" not in meta["project"]["dependencies"]
     assert meta["tool"]["setuptools"]["packages"] == []
     assert "entry-points" not in meta["project"]
 
@@ -53,7 +57,7 @@ def test_uv_lock_matches_workspace_release_versions_when_present() -> None:
     for package in ("automas-m9a", "automas-script-maafw-pack-m9a"):
         pattern = (
             rf'\[\[package\]\]\s+name = "{re.escape(package)}"\s+'
-            r'version = "0\.1\.5"'
+            r'version = "0\.1\.6"'
         )
         assert re.search(pattern, lock_text)
     assert 'name = "automas-maafw-runtime-pool"' in lock_text
