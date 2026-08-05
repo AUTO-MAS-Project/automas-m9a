@@ -23,18 +23,18 @@ def test_release_versions_and_dev2_dependency_floors_are_in_sync() -> None:
     assert meta["project"]["version"] == "0.1.6"
     assert set(pack["project"]["dependencies"]) >= {
         "automas-maafw-interface>=0.2.0",
-        "automas-script-maafw>=0.1.11",
+        "automas-script-maafw>=0.1.13",
         "pydantic>=2",
     }
     assert set(meta["project"]["dependencies"]) >= {
         "automas-maafw-interface>=0.2.0",
-        "automas-maafw-project-update>=0.2.2",
+        "automas-maafw-project-update>=0.2.3",
         "automas-maafw-agent-env>=0.1.4",
         "automas-maafw-runner>=0.4.0",
         "automas-maafw-runtime-pool>=0.2.0",
         "automas-maafw-controller-adb>=0.1.1",
         "automas-maafw-controller-win32>=0.1.2",
-        "automas-script-maafw>=0.1.11",
+        "automas-script-maafw>=0.1.13",
         "automas-script-maafw-pack-m9a>=0.1.6",
     }
     assert set(meta["project"]["optional-dependencies"]["managed"]) == {

@@ -13,8 +13,8 @@ AUTO-MAS 的 M9A 专属 MaaFW project pack 与一键安装聚合包。
 
 ## Release
 
-先等待 MaaFW 仓的 Project Update 0.2.2、Runtime Pool 0.2.0、Runner 0.4.0、
-Script 0.1.11 与 Pack 0.1.6 均可从 PyPI 安装，再发布
+先等待 MaaFW 仓的 Project Update 0.2.3、Runtime Pool 0.2.0、Runner 0.4.0、
+Script 0.1.13 与 Pack 0.1.6 均可从 PyPI 安装，再发布
 `automas-script-maafw-pack-m9a` 0.1.6，最后发布聚合包 `automas-m9a` 0.1.6。
 
 `automas-m9a` 的普通安装保留完整的 MaaFW 运行能力；Project Store 与 Managed

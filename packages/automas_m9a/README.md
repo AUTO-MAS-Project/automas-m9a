@@ -34,7 +34,8 @@ pip install "automas-m9a[managed]"
 Project Store 与 Managed 包，插件加载器会自动发现并注册它们。
 
 0.1.6 将 M9A 注册为可独立创建的专项脚本类型，沿用 MaaFW 共用编辑器并提供
-独立创建卡文案、搜索词和图标。普通运行栈下限继续对齐多 ABI Runtime Pool；
+独立创建卡文案、搜索词和图标。普通运行栈要求 Script MaaFW 0.1.13，
+下限继续对齐多 ABI Runtime Pool；
 Project Store 与 Managed 脚本包改由 `managed` extra 显式启用。
 
 M9A 资源导入与资源版本升级兼容由
