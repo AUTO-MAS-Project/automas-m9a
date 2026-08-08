@@ -6,8 +6,10 @@
 
 - M9A pack 显式注册为可独立创建的 `M9A` 专项类型，加入创建分组、创建卡
   文案/搜索词、MaaFW 共用编辑器和插件图标资源声明。
-- 聚合包保留普通 MaaFW 运行能力，将 Project Store 与 Managed 脚本包移到
-  `managed` optional extra，并同步发布元数据与安装说明。
+- 聚合包仅保留当前宿主支持的普通 MaaFW 运行能力；Project Store 与 Managed
+  脚本包延期到宿主托管生命周期和 ABI 路由契约完成后，不在 0.1.6 暴露 extra。
+- 发布顺序固定为先发布并确认 `automas-script-maafw-pack-m9a` 0.1.6，随后发布
+  依赖它的 `automas-m9a` 0.1.6。
 
 ## 0.1.5
 

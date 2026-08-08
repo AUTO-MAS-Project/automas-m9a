@@ -4,46 +4,222 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Package to publish
+        description: Package to publish (meta is allowed only after pack is on PyPI)
         required: true
         type: choice
         options:
           - automas-script-maafw-pack-m9a
           - automas-m9a
+      version:
+        description: Exact release version from the selected package pyproject.toml
+        required: true
+        default: "0.1.6"
+        type: string
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: pypi-m9a-release
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: "0.1.6"
+  PACK_NAME: automas-script-maafw-pack-m9a
+  META_NAME: automas-m9a
 
 jobs:
-  publish-pack-m9a:
-    name: Publish automas-script-maafw-pack-m9a
-    if: inputs.package == 'automas-script-maafw-pack-m9a'
+  prepare:
+    name: Test and build ${{ inputs.package }}
     runs-on: ubuntu-latest
-    environment: pypi-pack-m9a
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
     steps:
+      # A release must be dispatched from main (or a release tag).  Checking the
+      # resulting commit prevents a workflow from publishing a different ref
+      # than the one that was reviewed.
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - name: Verify release ref and version input
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/tags/m9a-v*) ;;
+            *)
+              echo "Refusing to publish from $GITHUB_REF; use main or an m9a-v* release tag." >&2
+              exit 1
+              ;;
+          esac
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$INPUT_VERSION" = "$RELEASE_VERSION"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade build
-      - run: python -m build packages/automas_script_maafw_pack_m9a --outdir dist
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install workspace and test dependencies
+        run: uv sync --all-packages --group dev
+      - name: Run repository tests
+        run: uv run pytest
+      - name: Build selected package into a fresh directory
+        env:
+          SELECTED_PACKAGE: ${{ inputs.package }}
+        run: |
+          DIST_DIR="$RUNNER_TEMP/m9a-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${SELECTED_PACKAGE}"
+          if [[ -e "$DIST_DIR" ]]; then
+            echo "Refusing to reuse existing artifact directory: $DIST_DIR" >&2
+            exit 1
+          fi
+          mkdir "$DIST_DIR"
+          echo "M9A_DIST_DIR=$DIST_DIR" >> "$GITHUB_ENV"
+          case "$SELECTED_PACKAGE" in
+            "$PACK_NAME")
+              uv run python -m build "packages/automas_script_maafw_pack_m9a" --outdir "$DIST_DIR"
+              ;;
+            "$META_NAME")
+              uv run python -m build "packages/automas_m9a" --outdir "$DIST_DIR"
+              ;;
+            *)
+              echo "Unsupported package: $SELECTED_PACKAGE" >&2
+              exit 1
+              ;;
+          esac
+          test -n "$(find "$DIST_DIR" -maxdepth 1 -type f -print -quit)"
+      - name: Check artifact README rendering
+        run: uv run --with twine python -m twine check --strict "$M9A_DIST_DIR"/*
+      - name: Resolve artifact dependencies from PyPI only
+        run: |
+          wheel="$(find "$M9A_DIST_DIR" -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$wheel"
+          python -m pip install --disable-pip-version-check \
+            --dry-run --ignore-installed --no-cache-dir \
+            --index-url https://pypi.org/simple "$wheel"
+      - name: Check artifact version and dependency floors
+        env:
+          SELECTED_PACKAGE: ${{ inputs.package }}
+        run: |
+          uv run python - "$SELECTED_PACKAGE" <<'PY'
+          from __future__ import annotations
+
+          import os
+          import sys
+          from email.parser import Parser
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          selected = sys.argv[1]
+          expected = {
+              "automas-script-maafw-pack-m9a": {
+                  "automas-maafw-interface>=0.2.0",
+                  "automas-script-maafw>=0.1.13",
+                  "pydantic>=2",
+              },
+              "automas-m9a": {
+                  "automas-maafw-interface>=0.2.0",
+                  "automas-maafw-project-update>=0.2.3",
+                  "automas-maafw-agent-env>=0.1.4",
+                  "automas-maafw-runner>=0.4.0",
+                  "automas-maafw-runtime-pool>=0.2.0",
+                  "automas-maafw-controller-adb>=0.1.1",
+                  "automas-maafw-controller-win32>=0.1.2",
+                  "automas-script-maafw>=0.1.13",
+                  "automas-script-maafw-pack-m9a>=0.1.6",
+              },
+          }[selected]
+          forbidden = ("automas-maafw-project-store", "automas-script-maafw-managed")
+
+          wheels = sorted(Path(os.environ["M9A_DIST_DIR"]).glob("*.whl"))
+          if len(wheels) != 1:
+              raise SystemExit(f"expected exactly one wheel, found {wheels!r}")
+          wheel = wheels[0]
+          with ZipFile(wheel) as archive:
+              metadata_name = next(
+                  name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
+              )
+              metadata = Parser().parsestr(archive.read(metadata_name).decode("utf-8"))
+
+          if metadata["Name"] != selected or metadata["Version"] != "0.1.6":
+              raise SystemExit(
+                  f"unexpected artifact identity: {metadata['Name']!r} {metadata['Version']!r}"
+              )
+          requirements = set(metadata.get_all("Requires-Dist") or ())
+          missing = expected - requirements
+          if missing:
+              raise SystemExit(f"missing dependency floors: {sorted(missing)!r}")
+          if any(any(requirement.startswith(name) for name in forbidden) for requirement in requirements):
+              raise SystemExit("managed/Project Store dependencies leaked into the ordinary artifact")
+          if metadata.get_all("Provides-Extra"):
+              raise SystemExit("ordinary release must not expose optional extras")
+          PY
+      - id: artifact
+        name: Upload fresh release artifact
+        env:
+          SELECTED_PACKAGE: ${{ inputs.package }}
+        run: echo "name=m9a-${SELECTED_PACKAGE}-${RELEASE_VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ runner.temp }}/m9a-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.package }}/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-pack-m9a:
+    name: Publish automas-script-maafw-pack-m9a
+    needs: prepare
+    if: ${{ inputs.package == 'automas-script-maafw-pack-m9a' && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: pypi-pack-m9a
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.prepare.outputs.artifact_name }}
+          path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
+          skip-existing: false
 
   publish-meta:
     name: Publish automas-m9a
-    if: inputs.package == 'automas-m9a'
+    needs: prepare
+    if: ${{ inputs.package == 'automas-m9a' && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     environment: pypi-m9a
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.prepare.outputs.artifact_name }}
+          path: dist
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade build
-      - run: python -m build packages/automas_m9a --outdir dist
+      - name: Verify pack 0.1.6 is available before publishing meta
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if python -m pip install --disable-pip-version-check \
+              --ignore-installed --no-cache-dir --no-deps \
+              --index-url https://pypi.org/simple \
+              "${PACK_NAME}==${RELEASE_VERSION}"; then
+              exit 0
+            fi
+            echo "${PACK_NAME}==${RELEASE_VERSION} is not available yet (attempt ${attempt}/6); retrying..."
+            sleep 10
+          done
+          echo "${PACK_NAME}==${RELEASE_VERSION} must be published before ${META_NAME}." >&2
+          exit 1
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
+          skip-existing: false

@@ -20,11 +20,5 @@ dependencies = [
     "automas-script-maafw-pack-m9a>=0.1.6",
 ]
 
-[project.optional-dependencies]
-managed = [
-    "automas-maafw-project-store>=0.2.2",
-    "automas-script-maafw-managed>=0.3.0",
-]
-
 [tool.setuptools]
 packages = []
