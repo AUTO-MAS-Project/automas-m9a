@@ -1,12 +1,18 @@
-"""M9A project-pack schema overrides for the shared MaaFW editor."""
+"""M9A project-pack declarations for the shared MaaFW editor."""
 
 from __future__ import annotations
 
-import json
 from dataclasses import replace
 
 from app.plugins.fields import PluginFieldGroup
 from automas_script_maafw.schema import SCRIPT_GROUPS, USER_GROUPS, build_source_config
+from pydantic import BaseModel, ConfigDict
+
+
+class Config(BaseModel):
+    """Host-level plugin instance configuration."""
+
+    model_config = ConfigDict(extra="allow")
 
 
 schema = {
@@ -20,48 +26,23 @@ schema = {
 }
 
 
-M9A_PERIOD_TASK_DEFAULTS = {
-    "DailyOnceTasks": ["Psychube"],
-    "WeeklyOnceTasks": [],
-    "MonthlyOnceTasks": ["SleepDream"],
-}
-
-
 def _build_m9a_info_group(group: PluginFieldGroup) -> PluginFieldGroup:
-    name_field = replace(group.fields[0], default="新M9A脚本")
-    path_field = replace(
-        group.fields[2],
-        label="M9A 项目路径",
-        placeholder="选择包含 interface.json 的 M9A 项目目录",
+    fields = tuple(
+        replace(
+            field,
+            label="M9A 项目路径",
+            placeholder="选择包含 interface.json 的 M9A 项目目录",
+        )
+        if field.name == "Path"
+        else field
+        for field in group.fields
     )
-    return replace(
-        group,
-        fields=(
-            name_field,
-            group.fields[1],
-            path_field,
-            *group.fields[3:],
-        ),
-    )
-
-
-def _build_m9a_run_group(group: PluginFieldGroup) -> PluginFieldGroup:
-    return replace(
-        group,
-        fields=tuple(
-            replace(field, default=json.dumps(M9A_PERIOD_TASK_DEFAULTS[field.name]))
-            if field.name in M9A_PERIOD_TASK_DEFAULTS
-            else field
-            for field in group.fields
-        ),
-    )
+    return replace(group, fields=fields)
 
 
 def _build_m9a_group(group: PluginFieldGroup) -> PluginFieldGroup:
     if group.key == "Info":
         return _build_m9a_info_group(group)
-    if group.key == "Run":
-        return _build_m9a_run_group(group)
     return group
 
 
@@ -69,7 +50,10 @@ M9A_SCRIPT_GROUPS: tuple[PluginFieldGroup, ...] = tuple(
     _build_m9a_group(group) for group in SCRIPT_GROUPS
 )
 
-# User config intentionally reuses the MaaFW surface and storage shape.
-M9A_USER_GROUPS = USER_GROUPS
+# Formal dev_v2 compiles these declarations into the plugin-owned
+# ``M9APluginUserConfig`` class. ``Notify.CustomWebhooks`` is therefore a real
+# JSON field of that generated class and must survive the host codec round trip.
+# Legacy host roots are outside this pack's schema and runtime contract.
+M9A_USER_GROUPS: tuple[PluginFieldGroup, ...] = USER_GROUPS
 
 __all__ = ["M9A_SCRIPT_GROUPS", "M9A_USER_GROUPS", "build_source_config"]

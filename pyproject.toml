@@ -16,4 +16,14 @@ members = [
 [tool.uv.sources]
 "automas-m9a" = { workspace = true }
 "automas-script-maafw-pack-m9a" = { workspace = true }
+"automas-maafw-agent-env" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_agent_env" }
+"automas-maafw-controller-adb" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_controller_adb" }
+"automas-maafw-controller-win32" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_controller_win32" }
+"automas-maafw-interface" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_interface" }
+"automas-maafw-project-store" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_project_store" }
+"automas-maafw-project-update" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_project_update" }
+"automas-maafw-runner" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_runner" }
+"automas-maafw-runtime-pool" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_maafw_runtime_pool" }
+"automas-script-maafw" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_script_maafw" }
+"automas-script-maafw-managed" = { git = "https://github.com/AUTO-MAS-Project/automas-maafw.git", rev = "0d5ffd567c6a6da0ba60482bf158291b3bbd4de8", subdirectory = "packages/automas_script_maafw_managed" }
 
